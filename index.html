@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>groupCAD — collaborative spatial CAD</title>
+    <script>
+      try { document.documentElement.dataset.theme = localStorage.getItem('groupcad-v2-theme') || 'light'; } catch { }
+    </script>
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="studio.css" />
+    <script type="importmap">
+      { "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      } }
+    </script>
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="topbar">
+        <div class="brand"><span class="brand-mark" aria-hidden="true">⌘</span><span>groupCAD</span><small>studio</small></div>
+        <nav class="tool-tabs" aria-label="Modeling tools">
+          <button class="tool active" data-tool="Select">Select <kbd>V</kbd></button>
+          <button class="tool" data-tool="Sketch">Sketch <kbd>S</kbd></button>
+          <button class="tool" data-tool="Extrude">Extrude <kbd>E</kbd></button>
+          <button class="tool" data-tool="Hole">Hole <kbd>H</kbd></button>
+          <button class="tool" data-tool="Block CAD">Block CAD</button>
+          <button class="tool" data-tool="Assembly">Assembly <kbd>A</kbd></button>
+        </nav>
+        <div class="top-actions"><button class="icon-button" id="undoButton" title="Undo (⌘Z)">↶ Undo</button><button class="icon-button" title="Redo (not yet)" disabled>↷</button><button id="themeToggle" type="button" aria-label="Dark mode" aria-pressed="false">☾ Dark</button></div>
+      </header>
+
+      <aside class="left-panel">
+        <section>
+          <h2 class="rail-title">Model tree</h2>
+          <div class="tree-item selected"><span class="cube-icon">◈</span> Base assembly</div>
+          <div class="tree-item indent">▸ Base plate</div>
+          <div class="tree-item indent">▾ L-bracket</div>
+          <div class="tree-item deeper">◦ Mounting face</div>
+          
+        </section>
+        <section class="people">
+          <p class="eyebrow">In session</p>
+          <div class="person"><span class="avatar cyan">F</span><span>Fyona</span><small>active</small></div>
+          <div class="person"><span class="avatar orange">C</span><span>Christina</span><small>guiding</small></div>
+        </section>
+      </aside>
+
+      <section class="workspace">
+        <div class="workspace-head">
+          <div><span class="dot online"></span> <strong>bracket-demo</strong> <span class="slash">/</span> Perspective</div>
+          <div class="view-actions"><button id="gridToggle" aria-pressed="true">Grid</button><button id="inspectorToggle" aria-pressed="true">Inspector</button></div>
+        </div>
+        <div class="cad-canvas" id="cadCanvas">
+          <nav id="planeTools" hidden aria-label="Sketch controls">
+            <strong id="planeStatus">Sketch plane</strong>
+            <button data-view="Front">Front</button><button data-view="Top">Top</button><button data-view="Right">Right</button>
+            <button id="finishPlane">Done</button>
+          </nav>
+          <aside class="camera-inset" aria-label="Gesture camera">
+            <div class="camera-frame">
+              <video id="cameraMirror" muted playsinline aria-label="Mirrored webcam preview"></video>
+              <canvas id="handOverlay" aria-hidden="true"></canvas>
+            </div>
+            <div class="camera-controls">
+              <span id="cameraStatus" role="status">Camera off</span>
+              <button id="cameraToggle" type="button" aria-label="Start camera">Start</button>
+            </div>
+            <button id="handPreference" type="button" aria-label="Gesture hand" aria-pressed="false">Left hand</button>
+            <button id="captureOutline" type="button">Capture 2D outline</button>
+          </aside>
+          <div class="orientation" role="img" aria-label="Workspace orientation cube">
+            <div class="cube orbit-frame">
+              <span class="face right"><b>X</b></span><span class="face left"><b>−X</b></span>
+              <span class="face back"><b>Y</b></span><span class="face front"><b>−Y</b></span>
+              <span class="face top"><b>Z</b></span><span class="face bottom"><b>−Z</b></span>
+            </div>
+          </div>
+          <div class="orbit-stage"><div class="model-frame orbit-frame">
+          <div class="sketch-layer" data-plane="Front">
+            <button class="plane-sheet" type="button" aria-label="Sketch on Front plane"><span>Front</span></button>
+            <svg id="gestureSketch" class="sketch-ink" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-label="Front sketch geometry"></svg>
+          </div>
+          <div class="sketch-layer" data-plane="Top">
+            <button class="plane-sheet" type="button" aria-label="Sketch on Top plane"><span>Top</span></button>
+            <svg  class="sketch-ink" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-label="Top sketch geometry"></svg>
+          </div>
+          <div class="sketch-layer" data-plane="Right">
+            <button class="plane-sheet" type="button" aria-label="Sketch on Right plane"><span>Right</span></button>
+            <svg  class="sketch-ink" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-label="Right sketch geometry"></svg>
+          </div>
+          <div class="base-part" aria-label="Base plate model"><span class="hole h1"></span><span class="hole h2"></span><span class="hole h3"></span></div>
+          <div class="bracket-part" id="bracket" aria-label="L bracket model"><div class="bracket-back"></div><div class="bracket-foot"></div><span class="bracket-hole"></span></div>
+          <div class="target-plane" id="targetPlane"><span>mount face</span></div>
+          </div></div>
+          <div class="collaborator-cursor" id="cursor"><span>Christina</span></div>
+          <section id="blockStudio" hidden aria-label="Block CAD workspace">
+            <svg id="blockScene" aria-label="Isometric block assembly"></svg>
+            <form id="blockTools">
+              <button type="button" id="drawBlock">Draw block</button>
+              <label>Width <input name="w" aria-label="Width in millimeters" type="number" min="1" max="500" step="1" required></label>
+              <label>Depth <input name="d" aria-label="Depth in millimeters" type="number" min="1" max="500" step="1" required></label>
+              <label>Height <input name="h" aria-label="Height in millimeters" type="number" min="1" max="500" step="1" required></label>
+              <span>mm</span><button id="applyBlock">Extrude</button>
+            </form>
+            <aside id="robotTray" aria-label="Robotics parts"><strong>FRC parts</strong><small>Drag or pinch to place</small><div id="robotTiles"></div></aside>
+            <details id="teamPanel" open>
+              <summary id="teamCount">Players</summary>
+              <p>To join, raise one open hand high (top half of the camera view) and hold it still for a moment. Pick your name and color on the card that appears, then pinch your parts to move them. Two people can drag at the same time.</p>
+              <div id="teamRoster"></div>
+            </details>
+            <p id="blockHint" role="status"></p>
+          </section>
+          <div class="canvas-hint">Drag to orbit · Double-click to reset view</div>
+          <span id="handCursor" hidden></span>
+        </div>
+        <div class="timeline"><span>Feature history</span><div class="timeline-item">Base extrusion</div><div class="timeline-item">Hole pattern</div><div class="timeline-item ghost" id="timelineGhost">Awaiting placement…</div></div>
+      </section>
+
+      <aside class="right-panel" id="inspector">
+        <h2 class="rail-title">Inspector</h2>
+        <nav class="inspector-switch" aria-label="Inspector panels"><button data-pane="controls" aria-pressed="true">Controls</button><button data-pane="capture" aria-pressed="false">Capture</button></nav>
+        <section class="context-card">
+          <p class="eyebrow">Interaction</p>
+          <h2 id="stateTitle">Ready to model</h2>
+          <p id="stateCopy">Select a top-bar tool, or use the squishy to bring a known physical component into the assembly.</p>
+          <div class="state-row"><span class="state-dot" id="stateDot"></span><span id="stateLabel">IDLE</span></div>
+        </section>
+        <section class="squishy-card">
+          <div class="squishy-top"><div><p class="eyebrow">Physical controller</p><h3>Squishy</h3></div><span class="pressure" id="pressure">0%</span></div>
+          <div class="squishy-visual" id="squishy"><span></span></div>
+          <p class="controller-hint">Hold <kbd>Space</kbd> to squeeze and arm it. Move over the scene to aim; release to place.</p>
+          <div class="controller-buttons"><button id="acquireButton">Acquire “this”</button><button id="explodeButton">Explode</button></div>
+        </section>
+        <section hidden class="scan-card" aria-label="Scan to CAD">
+          <div class="scan-top"><div><p class="eyebrow">Object Capture</p><h3>Scan to CAD</h3></div><span id="helperStatus" class="helper-status">checking…</span></div>
+          <div class="scan-meter"><span id="scanMeter"></span></div>
+          <p id="scanText">Start the camera, point at an object and say “put this”. Turn it slowly, then point at the scene and say “there”.</p>
+          <p id="scanHeard" class="scan-heard"></p>
+          <div class="scan-buttons"><button id="listenButton" type="button" aria-pressed="false">Voice off</button><button id="putThisButton" type="button">Put this</button><button id="thereButton" type="button">There</button></div>
+          <div class="scan-buttons"><button id="turnXButton" type="button">Turn X</button><button id="turnZButton" type="button">Turn Z</button><button id="scanCancelButton" type="button">Cancel</button></div>
+        </section>
+        <section hidden class="sheet-card" aria-label="Sketch sheet to CAD">
+          <div class="scan-top"><div><p class="eyebrow">2D sheet</p><h3>Sketch to CAD</h3></div><span id="sheetStatus" class="helper-status">camera off</span></div>
+          <canvas id="sheetPreview" hidden aria-label="What was read from the sheet"></canvas>
+          <p id="sheetText">Print the <a href="/api/sheet-template.pdf" target="_blank">sketch sheet</a> at 100%, draw in dark pen and write each dimension (mm) beside its edge. Hold it up, say “put this”, then point and say “there”.</p>
+          <ul id="sheetDims" class="sheet-dims"></ul>
+          <div class="scan-buttons"><button id="sheetReadButton" type="button">Read sheet</button><button id="sheetThereButton" type="button">There</button><button id="sheetCancelButton" type="button">Cancel</button></div>
+        </section>
+        <section class="voice-card">
+          <div><p class="eyebrow">Voice</p><h3>Command bar</h3></div>
+          <button id="micButton" class="mic" title="Mock voice command">●</button>
+          <p id="voiceText">Say: “put this there” or “explode this”</p>
+        </section>
+      </aside>
+
+      <footer class="command-bar"><span class="prompt">›</span><span id="commandText">Select a part or hold Space to arm the squishy</span><span class="shortcut">Esc cancel</span></footer>
+    </main>
+    <dialog id="outlineEditor" aria-labelledby="outlineTitle">
+      <h2 id="outlineTitle">Object outline</h2>
+      <canvas id="outlinePhoto" aria-label="Frozen photo and detected outer edge"></canvas>
+      <p id="outlineHelp" role="status"></p>
+      <form id="outlineForm">
+        <label>Width (mm) <input name="width" type="number" min="0.1" max="10000" step="any" required></label>
+        <label>Height (mm) <input name="height" type="number" min="0.1" max="10000" step="any" required></label>
+        <button type="button" id="outlineRetake">Retake</button>
+        <button type="button" id="outlineCancel">Cancel</button>
+        <button id="outlineApply">Place sketch</button>
+      </form>
+    </dialog>
+    <script src="studio.js"></script>
+    <script src="app.js"></script>
+    <script src="undo.js"></script>
+    <script src="robot-parts.js"></script>
+    <script src="block-team.js"></script>
+    <script src="blocks.js"></script>
+    <script src="profiles.js"></script>
+    <script src="outline.js"></script>
+    <script src="gestures.js"></script>
+    <script type="module" src="scan.js"></script>
+    <script type="module" src="sheet.js"></script>
+  </body>
+</html>
