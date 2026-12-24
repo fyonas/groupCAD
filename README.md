@@ -24,7 +24,7 @@ In **Block CAD**, choose **Start** on the camera preview and allow camera access
 
 ## Project and implementation
 
-I’m Fyona Shi. I developed groupCAD to explore what people can do together when a CAD workspace gives each person a pointer. My work on the prototype focuses on the interactions between hand tracking and modeling: joining a shared session, keeping drags associated with a participant, snapping sketch endpoints, and assembling editable robotics parts.
+I developed groupCAD to explore what people can do together when a CAD workspace gives each person a pointer. My work on the prototype focuses on the interactions between hand tracking and modeling: joining a shared session, keeping drags associated with a participant, snapping sketch endpoints, and assembling editable robotics parts.
 
 - `block-team.js` handles joining, pointer identity during a session, and hand tracking across frames. `blocks.js` handles part placement, snapping, and sizing.
 - `gestures.js` maps hand landmarks to sketching and view controls. `profiles.js` recognizes closed loops and builds extrusion previews.
