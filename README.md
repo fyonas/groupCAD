@@ -2,7 +2,7 @@
 
 groupCAD is a browser-based CAD interaction prototype for two people sharing one screen and one camera. One person can position a robot chassis while the other brings an intake into the same assembly. Each participant has a named, color-coded pointer.
 
-![The groupCAD workspace with the bracket assembly, modeling toolbar, and controller inspector](docs/workspace.png)
+![The groupCAD workspace with the bracket assembly, modeling toolbar, and controller inspector](workspace.png)
 
 ## Try it in a minute
 
